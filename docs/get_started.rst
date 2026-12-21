@@ -81,12 +81,5 @@ Model Diagrams
 
 In each model section, below the model's title and description, the extension draws an
 overview diagram of the model. For more information about these diagrams, see
-`ymmsl2svg <https://github.com/multiscale/ymmsl2svg>`_.
-
-Diagrams are only drawn for `root models
-<https://ymmsl-python.readthedocs.io/en/stable/api.html#ymmsl.v0_2.Configuration.root_model>`_.
-A model that is nested inside another model, by using it as the implementation of a
-component, gets no diagram. See `Nesting models
-<https://ymmsl-python.readthedocs.io/en/stable/describing_models.html#nesting-models>`_
-in the yMMSL documentation for how nesting works. If ymmsl2svg cannot draw a model, the
-section is generated without a diagram.
+`ymmsl2svg <https://github.com/multiscale/ymmsl2svg>`_. If ymmsl2svg cannot draw a
+model, the section is generated without a diagram.

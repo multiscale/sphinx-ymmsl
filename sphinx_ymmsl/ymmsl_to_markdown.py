@@ -152,23 +152,11 @@ def generate_model_header(model_name: str, description: str | None) -> list[str]
     return generate_header(title, description, header_level=3)
 
 
-def is_root_model(cfg: ymmsl.v0_2.Configuration, model_name: str) -> bool:
-    """
-    Return whether a model is a root model: a model that is not used as an
-    implementation in the configuration. Only root models can be drawn by ymmsl2svg.
-    """
-    try:
-        cfg.root_model(ymmsl.v0_2.Reference(model_name))
-    except RuntimeError:
-        return False
-    return True
-
-
 def create_svgs(
     ymmsl_path: Path, cfg: ymmsl.v0_2.Configuration, svg_dir: Path, srcdir: Path
 ) -> dict[str, str]:
     """
-    Draw each root model with ymmsl2svg and save the SVG as a file in svg_dir.
+    Draw each model with ymmsl2svg and save the SVG as a file in svg_dir.
 
     Returns a mapping of model name to the image path for Sphinx: relative to the
     source directory srcdir and starting with a slash. A model that ymmsl2svg cannot
@@ -177,8 +165,6 @@ def create_svgs(
     svg_dir.mkdir(parents=True, exist_ok=True)
     images = {}
     for model_name in map(str, cfg.models):
-        if not is_root_model(cfg, model_name):
-            continue
         try:
             svg = str(ymmsl2svg(ymmsl_path, model_name))
         except Exception:
@@ -272,7 +258,7 @@ def ymmsl_to_markdown(
         - The yMMSL file name and version.
         - Detailed model documentation defined by model_markdown_generation.
 
-    If svg_dir and srcdir (the Sphinx source directory) are given, each root model is
+    If svg_dir and srcdir (the Sphinx source directory) are given, each model is
     drawn with ymmsl2svg, saved in svg_dir and shown as an image below its description.
     """
     cfg = ymmsl.load_as(ymmsl.v0_2.Configuration, ymmsl_path)

@@ -115,18 +115,19 @@ class TestModelMarkdown:
 class TestCreateSvgs:
     """Tests for create_svgs function."""
 
-    def test_only_root_models(
+    def test_nested_models(
         self, tmp_path, temp_ymmsl_file, load_ymmsl_config, ymmsl_with_nested_model
     ):
-        """Test that only root models are drawn, and saved with an image path
+        """Test that root and nested models are drawn, and saved with an image path
         relative to srcdir."""
         path = temp_ymmsl_file(ymmsl_with_nested_model)
         cfg = load_ymmsl_config(ymmsl_with_nested_model)
         images = create_svgs(path, cfg, tmp_path / "build" / "svg", tmp_path)
 
-        assert list(images) == ["outer"]
-        assert images["outer"].startswith("/build/svg/ymmsl-outer-")
-        assert (tmp_path / images["outer"][1:]).read_text().startswith("<svg")
+        assert list(images) == ["outer", "inner"]
+        for model_name, image in images.items():
+            assert image.startswith(f"/build/svg/ymmsl-{model_name}-")
+            assert (tmp_path / image[1:]).read_text().startswith("<svg")
 
     def test_failing_model_is_skipped(
         self,
