@@ -81,5 +81,7 @@ Model Diagrams
 
 In each model section, below the model's title and description, the extension draws an
 overview diagram of the model. For more information about these diagrams, see
-`ymmsl2svg <https://github.com/multiscale/ymmsl2svg>`_. If ymmsl2svg cannot draw a
-model, the section is generated without a diagram.
+`ymmsl2svg <https://github.com/multiscale/ymmsl2svg>`_. You can override its settings
+with ``ymmsl2svg_settings`` in your ``conf.py``, e.g.
+``ymmsl2svg_settings = {"component_width": 150}``. If ymmsl2svg cannot draw a model,
+the section is generated without a diagram.
