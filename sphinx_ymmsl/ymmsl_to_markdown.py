@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 import ymmsl
+from sphinx.util import logging
 from ymmsl2svg import ymmsl2svg
 
 from .markdown_utilities import (
@@ -12,6 +13,8 @@ from .markdown_utilities import (
     format_title,
     markdown_table,
 )
+
+logger = logging.getLogger(__name__)
 
 
 def ports_markdown(
@@ -167,8 +170,14 @@ def create_svgs(
     for model_name in map(str, cfg.models):
         try:
             svg = str(ymmsl2svg(ymmsl_path, model_name))
-        except Exception:
-            continue  # a model that ymmsl2svg cannot draw gets no diagram
+        except Exception as exc:
+            logger.warning(
+                "could not draw model %r with ymmsl2svg: %s",
+                model_name,
+                exc,
+                location=str(ymmsl_path),
+            )
+            continue
         digest = hashlib.sha1(svg.encode()).hexdigest()[:12]
         svg_file = svg_dir / f"ymmsl-{model_name}-{digest}.svg"
         svg_file.write_text(svg, encoding="utf-8")

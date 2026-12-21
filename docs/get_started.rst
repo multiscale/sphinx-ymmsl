@@ -44,7 +44,7 @@ The path should be relative to your Sphinx source directory (typically the ``doc
 When Sphinx builds your documentation, the ``.. ymmsl::`` directive will:
 
 1. Parse the yMMSL file
-2. Generate formatted Markdown documentation, with a ymmsl2svg diagram of each model
+2. Generate formatted Markdown documentation, with a diagram of each model (created with [ymmsl2svg](https://github.com/multiscale/ymmsl2svg))
 3. Convert the Markdown to HTML
 
 How It Is Converted
