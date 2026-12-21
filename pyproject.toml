@@ -16,6 +16,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE.txt"]
 dependencies = [
     "myst-parser",
+    "sphinx >= 7.4",
     "ymmsl >= 0.18",
     "ymmsl2svg >= 0.2",
 ]
