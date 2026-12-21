@@ -1,8 +1,11 @@
 """Generation of a markdown file based on a yMMSL file."""
 
+import hashlib
+import os
 from pathlib import Path
 
 import ymmsl
+from ymmsl2svg import ymmsl2svg
 
 from .markdown_utilities import (
     demote_markdown_headers,
@@ -149,6 +152,44 @@ def generate_model_header(model_name: str, description: str | None) -> list[str]
     return generate_header(title, description, header_level=3)
 
 
+def is_root_model(cfg: ymmsl.v0_2.Configuration, model_name: str) -> bool:
+    """
+    Return whether a model is a root model: a model that is not used as an
+    implementation in the configuration. Only root models can be drawn by ymmsl2svg.
+    """
+    try:
+        cfg.root_model(ymmsl.v0_2.Reference(model_name))
+    except RuntimeError:
+        return False
+    return True
+
+
+def create_svgs(
+    ymmsl_path: Path, cfg: ymmsl.v0_2.Configuration, svg_dir: Path, srcdir: Path
+) -> dict[str, str]:
+    """
+    Draw each root model with ymmsl2svg and save the SVG as a file in svg_dir.
+
+    Returns a mapping of model name to the image path for Sphinx: relative to the
+    source directory srcdir and starting with a slash. A model that ymmsl2svg cannot
+    draw is left out, so it never breaks the documentation build.
+    """
+    svg_dir.mkdir(parents=True, exist_ok=True)
+    images = {}
+    for model_name in map(str, cfg.models):
+        if not is_root_model(cfg, model_name):
+            continue
+        try:
+            svg = str(ymmsl2svg(ymmsl_path, model_name))
+        except Exception:
+            continue  # a model that ymmsl2svg cannot draw gets no diagram
+        digest = hashlib.sha1(svg.encode()).hexdigest()[:12]
+        svg_file = svg_dir / f"ymmsl-{model_name}-{digest}.svg"
+        svg_file.write_text(svg, encoding="utf-8")
+        images[model_name] = "/" + Path(os.path.relpath(svg_file, srcdir)).as_posix()
+    return images
+
+
 def extract_version_from_file(ymmsl_path: Path) -> str | None:
     """
     Extract the yMMSL version from a yMMSL file.
@@ -173,12 +214,16 @@ def generate_file_info(ymmsl_path: Path) -> list[str]:
     return markdown_lines
 
 
-def model_markdown(cfg: ymmsl.v0_2.Configuration) -> str:
+def model_markdown(
+    cfg: ymmsl.v0_2.Configuration, images: dict[str, str] | None = None
+) -> str:
     """
     Generate Markdown documentation for models in a yMMSL configuration.
 
     The generated documentation includes:
     - Model titles along with their descriptions.
+    - A ymmsl2svg diagram for each model in ``images`` (model name to image path),
+      which links to the full-size image.
     - Conduits listed as bullet points.
     - Components with their descriptions, ports presented in tables, implementation, and
       multiplicity.
@@ -187,10 +232,22 @@ def model_markdown(cfg: ymmsl.v0_2.Configuration) -> str:
     if not cfg.models:
         return ""
 
+    images = images or {}
     markdown_lines = ["## Models", ""]
 
     for model_name, model_data in cfg.models.items():
         markdown_lines.extend(generate_model_header(model_name, model_data.description))
+        if image := images.get(str(model_name)):
+            # With a scale, Sphinx makes the image link to the full-size file
+            markdown_lines.extend(
+                [
+                    f"```{{image}} {image}",
+                    f":alt: Diagram of model {model_name}",
+                    ":scale: 100%",
+                    "```",
+                    "",
+                ]
+            )
         markdown_lines.extend(
             ports_markdown(model_data.ports, header_level=3, header_text="Model Ports")
         )
@@ -203,7 +260,9 @@ def model_markdown(cfg: ymmsl.v0_2.Configuration) -> str:
     return "\n".join(markdown_lines)
 
 
-def ymmsl_to_markdown(ymmsl_path: Path) -> str:
+def ymmsl_to_markdown(
+    ymmsl_path: Path, svg_dir: Path | None = None, srcdir: Path | None = None
+) -> str:
     """
     Generate complete Markdown documentation for a yMMSL file.
 
@@ -212,12 +271,18 @@ def ymmsl_to_markdown(ymmsl_path: Path) -> str:
         - The configuration description, if available.
         - The yMMSL file name and version.
         - Detailed model documentation defined by model_markdown_generation.
+
+    If svg_dir and srcdir (the Sphinx source directory) are given, each root model is
+    drawn with ymmsl2svg, saved in svg_dir and shown as an image below its description.
     """
     cfg = ymmsl.load_as(ymmsl.v0_2.Configuration, ymmsl_path)
+    images = None
+    if svg_dir and srcdir:
+        images = create_svgs(ymmsl_path, cfg, svg_dir, srcdir)
 
     markdown_lines = []
     markdown_lines.extend(generate_document_header(ymmsl_path, cfg.description))
     markdown_lines.extend(generate_file_info(ymmsl_path))
-    markdown_lines.append(model_markdown(cfg))
+    markdown_lines.append(model_markdown(cfg, images))
 
     return "\n".join(markdown_lines)

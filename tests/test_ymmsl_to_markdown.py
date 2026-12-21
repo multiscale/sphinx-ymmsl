@@ -1,10 +1,14 @@
 """Tests for ymmsl_to_markdown module."""
 
+import sys
 from pathlib import Path
+
+from sphinx.cmd.build import build_main
 
 from sphinx_ymmsl.ymmsl_to_markdown import (
     components_markdown,
     conduits_markdown,
+    create_svgs,
     extract_version_from_file,
     generate_document_header,
     generate_file_info,
@@ -90,6 +94,61 @@ class TestModelMarkdown:
         result = model_markdown(cfg)
         assert "## Models" in result
         assert "### Test Model" in result
+        assert "{image}" not in result
+
+    def test_with_image(self, load_ymmsl_config, ymmsl_with_full_component):
+        """Test that a scaled image, which links to the full-size file, is placed
+        below the model description and before the components."""
+        cfg = load_ymmsl_config(ymmsl_with_full_component)
+        result = model_markdown(cfg, {"test_model": "/svg/test.svg"})
+
+        image = result.index(
+            "```{image} /svg/test.svg\n"
+            ":alt: Diagram of model test_model\n"
+            ":scale: 100%\n"
+            "```"
+        )
+        assert result.index("Model with fully described components") < image
+        assert image < result.index("#### Comp")
+
+
+class TestCreateSvgs:
+    """Tests for create_svgs function."""
+
+    def test_only_root_models(
+        self, tmp_path, temp_ymmsl_file, load_ymmsl_config, ymmsl_with_nested_model
+    ):
+        """Test that only root models are drawn, and saved with an image path
+        relative to srcdir."""
+        path = temp_ymmsl_file(ymmsl_with_nested_model)
+        cfg = load_ymmsl_config(ymmsl_with_nested_model)
+        images = create_svgs(path, cfg, tmp_path / "build" / "svg", tmp_path)
+
+        assert list(images) == ["outer"]
+        assert images["outer"].startswith("/build/svg/ymmsl-outer-")
+        assert (tmp_path / images["outer"][1:]).read_text().startswith("<svg")
+
+    def test_failing_model_is_skipped(
+        self,
+        monkeypatch,
+        tmp_path,
+        temp_ymmsl_file,
+        load_ymmsl_config,
+        ymmsl_with_model,
+    ):
+        """Test that a model ymmsl2svg cannot draw is left out instead of failing."""
+
+        def fail(*args, **kwargs):
+            raise RuntimeError("cannot draw")
+
+        # The package exports a function with the same name as this module, so patch
+        # the module object itself rather than using a dotted import path.
+        monkeypatch.setattr(
+            sys.modules["sphinx_ymmsl.ymmsl_to_markdown"], "ymmsl2svg", fail
+        )
+        path = temp_ymmsl_file(ymmsl_with_model)
+        cfg = load_ymmsl_config(ymmsl_with_model)
+        assert create_svgs(path, cfg, tmp_path, tmp_path) == {}
 
 
 class TestGenerateModelHeader:
@@ -207,6 +266,7 @@ class TestYmmslToMarkdown:
         assert "**Model file**:" in result
         assert "**yMMSL version**: `v0.2`" in result
         assert "A test model" in result
+        assert "{image}" not in result
 
     def test_ymmsl_file_without_models(self, temp_ymmsl_file, minimal_ymmsl):
         """Test with a yMMSL file that has no models section."""
@@ -217,3 +277,21 @@ class TestYmmslToMarkdown:
         assert "Minimal test configuration" in result
         # Should not have Models section
         assert "## Models" not in result
+
+    def test_diagram_in_sphinx_build(self, tmp_path, ymmsl_with_port):
+        """Test that in a Sphinx build the ymmsl2svg diagram is copied to _images and
+        shown as an image that links to the full-size SVG."""
+        (tmp_path / "conf.py").write_text('extensions = ["sphinx_ymmsl"]\n')
+        (tmp_path / "model.ymmsl").write_text(ymmsl_with_port)
+        (tmp_path / "index.rst").write_text(".. ymmsl:: model.ymmsl\n")
+        outdir = tmp_path / "_build"
+        assert build_main(["-q", "-b", "html", str(tmp_path), str(outdir)]) == 0
+
+        images = list((outdir / "_images").glob("ymmsl-test_model-*.svg"))
+        assert len(images) == 1
+        assert images[0].read_text().startswith("<svg")
+
+        html = (outdir / "index.html").read_text()
+        uri = f"_images/{images[0].name}"
+        assert f'href="{uri}"><img alt="Diagram of model test_model"' in html
+        assert f'src="{uri}"' in html

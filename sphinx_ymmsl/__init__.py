@@ -29,8 +29,10 @@ class YmmslDirective(SphinxDirective):
         filename = self.arguments[0]
         logger.info("Generating documentation from ymmsl file: %s", filename)
 
-        ymmsl_path = Path(self.env.srcdir) / filename
-        markdown = ymmsl_to_markdown(ymmsl_path)
+        srcdir = Path(self.env.srcdir)
+        # The ymmsl2svg diagrams are saved in the build cache, not the source directory
+        svg_dir = Path(self.env.doctreedir) / "ymmsl"
+        markdown = ymmsl_to_markdown(srcdir / filename, svg_dir, srcdir)
 
         # Use myst_parser for generated markdown. Adapted from sphinx-autodoc2
         # https://github.com/sphinx-extensions2/sphinx-autodoc2/blob/main/src/autodoc2/sphinx/docstring.py
