@@ -1,8 +1,8 @@
 """Shared pytest fixtures for sphinx-ymmsl tests."""
 
 import tempfile
+from collections.abc import Callable, Generator
 from pathlib import Path
-from typing import Callable, Generator
 
 import pytest
 import ymmsl
