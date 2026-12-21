@@ -1,6 +1,7 @@
 """Utilities for generating a markdown file based on a ymmsl file."""
 
-from typing import Any, Iterable, List
+from collections.abc import Iterable
+from typing import Any
 
 
 def format_title(name: str) -> str:
@@ -24,7 +25,7 @@ def demote_markdown_headers(text: str, level: int = 1) -> str:
     return "\n".join(new_lines)
 
 
-def markdown_table(headers: List[str], rows: Iterable[Any]) -> str:
+def markdown_table(headers: list[str], rows: Iterable[Any]) -> str:
     """
     Create a Markdown table.
 
