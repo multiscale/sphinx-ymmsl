@@ -5,6 +5,7 @@
 import importlib.metadata
 from pathlib import Path
 
+import ymmsl2svg
 from docutils import nodes
 from myst_parser.parsers.sphinx_ import MystParser
 from sphinx.application import Sphinx
@@ -29,8 +30,10 @@ class YmmslDirective(SphinxDirective):
         filename = self.arguments[0]
         logger.info("Generating documentation from ymmsl file: %s", filename)
 
-        ymmsl_path = Path(self.env.srcdir) / filename
-        markdown = ymmsl_to_markdown(ymmsl_path)
+        srcdir = Path(self.env.srcdir)
+        # The ymmsl2svg diagrams are saved in the build cache, not the source directory
+        svg_dir = Path(self.env.doctreedir) / "ymmsl"
+        markdown = ymmsl_to_markdown(srcdir / filename, svg_dir, srcdir)
 
         # Use myst_parser for generated markdown. Adapted from sphinx-autodoc2
         # https://github.com/sphinx-extensions2/sphinx-autodoc2/blob/main/src/autodoc2/sphinx/docstring.py
@@ -45,6 +48,23 @@ class YmmslDirective(SphinxDirective):
 def setup(app: Sphinx) -> ExtensionMetadata:
     """Setup sphinx extension."""
     app.add_directive("ymmsl", YmmslDirective)
+
+    app.add_config_value(
+        "ymmsl2svg_settings",
+        default={},
+        rebuild="env",
+        types=dict,
+        description="Dictionary of ymmsl2svg.settings overrides.",
+    )
+
+    # Apply ymmsl2svg.settings overrides
+    for key, value in app.config.ymmsl2svg_settings.items():
+        if hasattr(ymmsl2svg.settings, key):
+            setattr(ymmsl2svg.settings, key, value)
+        else:
+            logger.warning(
+                "ymmsl2svg.settings has no %s setting, please update your conf.py", key
+            )
 
     # We need myst_parser to process the markdown we generate
     app.setup_extension("myst_parser")

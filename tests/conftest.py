@@ -116,6 +116,30 @@ models:
 
 
 @pytest.fixture
+def ymmsl_with_nested_model() -> str:
+    """yMMSL content with a root model that uses another model as implementation."""
+    return """ymmsl_version: v0.2
+
+description: Configuration with a nested model
+
+models:
+  outer:
+    description: Root model
+    components:
+      inner_comp:
+        ports: {}
+        description: Component implemented by the inner model
+        implementation: inner
+  inner:
+    description: Nested model
+    components:
+      comp:
+        ports: {}
+        description: A component
+"""
+
+
+@pytest.fixture
 def temp_ymmsl_file() -> Generator[Callable[[str], Path], None, None]:
     """
     Create a temporary yMMSL file.

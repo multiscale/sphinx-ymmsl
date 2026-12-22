@@ -16,7 +16,9 @@ license = "Apache-2.0"
 license-files = ["LICENSE.txt"]
 dependencies = [
     "myst-parser",
-    "ymmsl >= 0.15",
+    "sphinx >= 7.4",
+    "ymmsl >= 0.18",
+    "ymmsl2svg >= 0.2",
 ]
 dynamic = ["version"]
 requires-python = ">=3.10"

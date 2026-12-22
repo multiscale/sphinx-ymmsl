@@ -44,7 +44,7 @@ The path should be relative to your Sphinx source directory (typically the ``doc
 When Sphinx builds your documentation, the ``.. ymmsl::`` directive will:
 
 1. Parse the yMMSL file
-2. Generate formatted Markdown documentation
+2. Generate formatted Markdown documentation, with a diagram of each model (created with [ymmsl2svg](https://github.com/multiscale/ymmsl2svg))
 3. Convert the Markdown to HTML
 
 How It Is Converted
@@ -75,3 +75,13 @@ Each model and component gets its own section. The heading is derived from the
 **key name** used in the yMMSL file — under ``models:`` for models and under
 ``components:`` for components. To change a heading, rename the corresponding key.
 
+
+Model Diagrams
+~~~~~~~~~~~~~~
+
+In each model section, below the model's title and description, the extension draws an
+overview diagram of the model. For more information about these diagrams, see
+`ymmsl2svg <https://github.com/multiscale/ymmsl2svg>`_. You can override its settings
+with ``ymmsl2svg_settings`` in your ``conf.py``, e.g.
+``ymmsl2svg_settings = {"component_width": 150}``. If ymmsl2svg cannot draw a model,
+the section is generated without a diagram.
